@@ -31,6 +31,10 @@ registry="$(ecr_registry)"
 app_image="${registry}/${PROJECT_SHORT}-mastodon:${image_tag}"
 streaming_image="${registry}/${PROJECT_SHORT}-mastodon-streaming:${image_tag}"
 update_order=(web streaming sidekiq sidekiq-scheduler)
+first_deploy_state="/${PROJECT_SHORT}/${env_name}/deploy/first-deploy-state"
+autoscaled_services=(web streaming sidekiq)
+declare -A original_desired
+declare -A original_scaling
 
 set_arn() {
   printf -v "arn_${1//-/_}" '%s' "$2"
@@ -87,6 +91,118 @@ register_revision() {
     --value "${current}" > /dev/null 2>&1 || log "warning: could not record the previous revision of ${name} in SSM"
 }
 
+save_first_deploy_state() {
+  local services scaling state
+
+  services="$(aws ecs describe-services \
+    --cluster "${cluster}" \
+    --services "${update_order[@]/#/${prefix}-}" \
+    --query 'services[].{name:serviceName,desired:desiredCount}' \
+    --output json)"
+
+  scaling="$(aws application-autoscaling describe-scalable-targets \
+    --service-namespace ecs \
+    --resource-ids "${autoscaled_services[@]/#/service/${cluster}/${prefix}-}" \
+    --output json)"
+
+  state="$(jq -n \
+    --argjson services "${services}" \
+    --argjson scaling "${scaling}" \
+    '{services: $services, scaling: $scaling.ScalableTargets}')"
+
+  aws ssm put-parameter \
+    --name "${first_deploy_state}" \
+    --type String \
+    --value "${state}" --overwrite > /dev/null
+
+  log "first deploy: original service state saved"
+}
+
+load_first_deploy_state() {
+  local state name
+
+  state="$(aws ssm get-parameter \
+    --name "${first_deploy_state}" \
+    --query 'Parameter.Value' \
+    --output text 2>&1)" || {
+    if [[ "${state}" == *ParameterNotFound* ]]; then
+      return 1
+    fi
+    die "cannot read first deploy state: ${state}"
+  }
+
+  if [ "${state}" = "completed" ]; then
+    return 1
+  fi
+
+  for name in "${update_order[@]}"; do
+    original_desired["${name}"]="$(jq -er \
+      --arg n "${prefix}-${name}" \
+      '.services[] | select(.name == $n) | .desired' \
+      <<< "${state}")" || die "invalid saved first deploy state"
+  done
+
+  for name in "${autoscaled_services[@]}"; do
+    original_scaling["${name}"]="$(jq -ce \
+      --arg r "service/${cluster}/${prefix}-${name}" \
+      '.scaling[] | select(.ResourceId == $r) | .SuspendedState' \
+      <<< "${state}")" || die "invalid saved first deploy state"
+  done
+
+  log "first deploy: original service state loaded"
+}
+
+suspend_first_deploy_scaling() {
+  local name
+
+  for name in "${autoscaled_services[@]}"; do
+    aws application-autoscaling register-scalable-target \
+      --service-namespace ecs \
+      --resource-id "service/${cluster}/${prefix}-${name}" \
+      --scalable-dimension ecs:service:DesiredCount \
+      --suspended-state \
+        DynamicScalingInSuspended=true,DynamicScalingOutSuspended=true,ScheduledScalingSuspended=true \
+      > /dev/null
+
+    log "${name}: autoscaling suspended"
+  done
+}
+
+stop_first_deploy_services() {
+  local name
+
+  for name in "${update_order[@]}"; do
+    aws ecs update-service \
+      --cluster "${cluster}" \
+      --service "${prefix}-${name}" \
+      --desired-count 0 > /dev/null
+
+    log "${name}: desired count set to 0"
+  done
+
+  aws ecs wait services-stable \
+    --cluster "${cluster}" \
+    --services "${update_order[@]/#/${prefix}-}" \
+    || die "first deploy: services did not stop"
+
+  log "first deploy: all services stopped"
+}
+
+restore_first_deploy_scaling() {
+  local name
+
+  for name in "${autoscaled_services[@]}"; do
+    aws application-autoscaling register-scalable-target \
+      --service-namespace ecs \
+      --resource-id "service/${cluster}/${prefix}-${name}" \
+      --scalable-dimension ecs:service:DesiredCount \
+      --suspended-state "${original_scaling[${name}]}" \
+      > /dev/null
+
+    log "${name}: original autoscaling state restored"
+  done
+}
+
 wait_for_service() {
   local name="$1" expected="$2" state active
   aws ecs wait services-stable --cluster "${cluster}" --services "${prefix}-${name}" \
@@ -105,22 +221,55 @@ for name in web streaming sidekiq sidekiq-scheduler migrate; do
   register_revision "${name}"
 done
 
-log "step 2/4: running schema migrations (post-deployment migrations skipped)"
-ONE_OFF_ENV="SKIP_POST_DEPLOYMENT_MIGRATIONS=true" "${SCRIPT_DIR}/run-task.sh" "${env_name}" bundle exec rails db:migrate
+if [ "${first_deploy}" = "true" ]; then
+  log "first deploy: preparing services"
+
+  if ! load_first_deploy_state; then
+    save_first_deploy_state
+    load_first_deploy_state
+  fi
+
+  suspend_first_deploy_scaling
+  stop_first_deploy_services
+
+  log "step 2/4: running full database migration"
+  ONE_OFF_ENV="" "${SCRIPT_DIR}/run-task.sh" "${env_name}" bundle exec rails db:migrate
+else
+  log "step 2/4: running schema migrations (post-deployment migrations skipped)"
+  ONE_OFF_ENV="SKIP_POST_DEPLOYMENT_MIGRATIONS=true" "${SCRIPT_DIR}/run-task.sh" "${env_name}" bundle exec rails db:migrate
+fi
 
 log "step 3/4: updating services"
 for name in "${update_order[@]}"; do
-  aws ecs update-service --cluster "${cluster}" --service "${prefix}-${name}" \
-    --task-definition "$(get_arn "${name}")" > /dev/null
+  if [ "${first_deploy}" = "true" ]; then
+    aws ecs update-service \
+      --cluster "${cluster}" \
+      --service "${prefix}-${name}" \
+      --task-definition "$(get_arn "${name}")" \
+      --desired-count "${original_desired[${name}]}" > /dev/null
+  else
+    aws ecs update-service \
+      --cluster "${cluster}" \
+      --service "${prefix}-${name}" \
+      --task-definition "$(get_arn "${name}")" > /dev/null
+  fi
+
   wait_for_service "${name}" "$(get_arn "${name}")"
 done
 
-log "step 4/4: running post-deployment migrations"
-"${SCRIPT_DIR}/run-task.sh" "${env_name}" bundle exec rails db:migrate
-
 if [ "${first_deploy}" = "true" ]; then
-  log "first deploy: closing open registrations"
+  log "step 4/4: finalizing first deployment"
+
+  restore_first_deploy_scaling
   "${SCRIPT_DIR}/harden-registration.sh" "${env_name}"
+
+  aws ssm put-parameter \
+    --name "${first_deploy_state}" \
+    --type String --overwrite \
+    --value "completed" > /dev/null
+else
+  log "step 4/4: running post-deployment migrations"
+  "${SCRIPT_DIR}/run-task.sh" "${env_name}" bundle exec rails db:migrate
 fi
 
 log "deploy of ${image_tag} to ${env_name} finished"

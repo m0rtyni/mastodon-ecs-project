@@ -43,6 +43,19 @@ inputs = {
         "arn:aws:ecs:${local.region}:${local.account}:service/${local.prefix}-ecs/*",
       ]
     }
+    EcsAutoScalingRead = {
+      actions   = ["application-autoscaling:DescribeScalableTargets"]
+      resources = ["*"]
+    }
+    EcsAutoScalingUpdate = {
+      actions   = ["application-autoscaling:RegisterScalableTarget"]
+      resources = ["arn:aws:application-autoscaling:${local.region}:${local.account}:scalable-target/*"]
+      condition = [{
+        test     = "StringEquals"
+        variable = "application-autoscaling:service-namespace"
+        values   = ["ecs"]
+      }]
+    }
     EcsCluster = {
       actions = ["ecs:DescribeClusters", "ecs:ListTasks", "ecs:DescribeTasks", "ecs:StopTask"]
       resources = [

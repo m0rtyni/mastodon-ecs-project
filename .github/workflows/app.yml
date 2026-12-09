@@ -19,6 +19,14 @@ on:
         description: Existing image tag (git SHA) to deploy without building
         type: string
         default: ""
+      first_deploy_dev:
+        description: Run initial deployment for DEV
+        type: boolean
+        default: false
+      first_deploy_prod:
+        description: Run initial deployment for PROD
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -145,7 +153,14 @@ jobs:
           role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/${{ vars.PROJECT_SHORT }}-gha-app-deploy-dev
           role-session-name: app-deploy-dev
           aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
-      - run: scripts/deploy.sh dev "${IMAGE_TAG}"
+      - env:
+          FIRST_DEPLOY: ${{ inputs.first_deploy_dev }}
+        run: |
+          args=()
+          if [ "${FIRST_DEPLOY}" = "true" ]; then
+            args+=(--first-deploy)
+          fi
+          scripts/deploy.sh dev "${IMAGE_TAG}" "${args[@]}"
       - env:
           DOMAIN: ${{ vars.DEV_DOMAIN }}
         run: scripts/smoke-test.sh "https://${DOMAIN}" "${IMAGE_TAG}"
@@ -169,7 +184,14 @@ jobs:
           role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/${{ vars.PROJECT_SHORT }}-gha-app-deploy-prod
           role-session-name: app-deploy-prod
           aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
-      - run: scripts/deploy.sh prod "${IMAGE_TAG}"
+      - env:
+          FIRST_DEPLOY: ${{ inputs.first_deploy_prod }}
+        run: |
+          args=()
+          if [ "${FIRST_DEPLOY}" = "true" ]; then
+            args+=(--first-deploy)
+          fi
+          scripts/deploy.sh prod "${IMAGE_TAG}" "${args[@]}"
       - env:
           DOMAIN: ${{ vars.PROD_DOMAIN }}
         run: scripts/smoke-test.sh "https://${DOMAIN}" "${IMAGE_TAG}"

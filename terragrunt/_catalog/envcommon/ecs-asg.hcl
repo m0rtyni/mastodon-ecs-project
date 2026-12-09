@@ -141,7 +141,7 @@ inputs = {
       instance_warmup              = 120
       scale_in_protected_instances = "Refresh"
       standby_instances            = "Terminate"
-      skip_matching                = true
+      skip_matching                = false
     }
   }
 }

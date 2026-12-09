@@ -40,7 +40,7 @@ refresh_group() {
   fi
 
   refresh_id="$(aws autoscaling start-instance-refresh --auto-scaling-group-name "${group}" --strategy Rolling \
-    --preferences '{"MinHealthyPercentage":100,"MaxHealthyPercentage":200,"InstanceWarmup":300,"ScaleInProtectedInstances":"Refresh","SkipMatching":true}' \
+    --preferences '{"MinHealthyPercentage":100,"MaxHealthyPercentage":200,"InstanceWarmup":300,"ScaleInProtectedInstances":"Refresh","SkipMatching":false}' \
     --query InstanceRefreshId --output text)"
   log "${group}: started instance refresh ${refresh_id}"
 

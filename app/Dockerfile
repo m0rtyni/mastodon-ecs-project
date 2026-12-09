@@ -14,6 +14,8 @@ RUN apt-get update \
         --no-document \
     && rm -rf /var/lib/apt/lists/*
 
+USER mastodon
+
 FROM ghcr.io/mastodon/mastodon:${MASTODON_VERSION}
 
 USER root

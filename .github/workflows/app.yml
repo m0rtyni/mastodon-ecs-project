@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - app/**
+      - trivy-secret.yaml
       - scripts/deploy.sh
       - scripts/run-task.sh
       - scripts/smoke-test.sh

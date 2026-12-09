@@ -263,6 +263,10 @@ if [ "${first_deploy}" = "true" ]; then
 
   log "step 2/4: running full database migration"
   ONE_OFF_ENV="" "${SCRIPT_DIR}/run-task.sh" "${env_name}" bundle exec rails db:migrate
+
+  log "initializing database seed data"
+  ONE_OFF_ENV="" "${SCRIPT_DIR}/run-task.sh" "${env_name}" bundle exec rails db:seed
+
 else
   log "step 2/4: running schema migrations (post-deployment migrations skipped)"
   ONE_OFF_ENV="SKIP_POST_DEPLOYMENT_MIGRATIONS=true" "${SCRIPT_DIR}/run-task.sh" "${env_name}" bundle exec rails db:migrate

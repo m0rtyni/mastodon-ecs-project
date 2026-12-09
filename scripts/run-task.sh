@@ -25,7 +25,7 @@ overrides="$(jq -n --arg name "${container}" --arg extra "${ONE_OFF_ENV:-}" '
     name: $name,
     command: $ARGS.positional,
     environment: ($extra | split(" ") | map(select(length > 0) | {name: (split("=")[0]), value: (split("=")[1:] | join("="))}))
-  }]}' --args "$@")"
+  }]}' --args -- "$@")"
 
 log "running one-off task ${family}: $*"
 run_output="$(aws ecs run-task \

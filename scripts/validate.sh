@@ -6,5 +6,5 @@ target="${1:-terragrunt}"
 
 cd "${root}/${target}"
 
-terragrunt run --all --non-interactive --parallelism 4 -- init -backend=false -input=false
-terragrunt run --all --non-interactive --no-auto-init -- validate
+terragrunt run --all --non-interactive --no-dependency-outputs --parallelism 4 -- init -backend=false -input=false
+terragrunt run --all --non-interactive --no-dependency-outputs --no-auto-init -- validate

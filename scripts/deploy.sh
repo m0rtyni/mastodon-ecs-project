@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+env_name=""
+image_tag=""
+first_deploy=false
+for arg in "$@"; do
+  case "${arg}" in
+    --first-deploy) first_deploy=true ;;
+    *)
+      if [ -z "${env_name}" ]; then
+        env_name="${arg}"
+      elif [ -z "${image_tag}" ]; then
+        image_tag="${arg}"
+      else
+        die "usage: deploy.sh <env> <image-tag> [--first-deploy]"
+      fi
+      ;;
+  esac
+done
+
+require_env_name "${env_name}"
+[ -n "${image_tag}" ] || die "usage: deploy.sh <env> <image-tag> [--first-deploy]"
+require_tools aws jq
+
+prefix="$(env_prefix "${env_name}")"
+cluster="$(env_cluster "${env_name}")"
+registry="$(ecr_registry)"
+app_image="${registry}/${PROJECT_SHORT}-mastodon:${image_tag}"
+streaming_image="${registry}/${PROJECT_SHORT}-mastodon-streaming:${image_tag}"
+update_order=(web streaming sidekiq sidekiq-scheduler)
+
+set_arn() {
+  printf -v "arn_${1//-/_}" '%s' "$2"
+}
+
+get_arn() {
+  local var="arn_${1//-/_}"
+  printf '%s' "${!var}"
+}
+
+for repo in "${PROJECT_SHORT}-mastodon" "${PROJECT_SHORT}-mastodon-streaming"; do
+  aws ecr describe-images --repository-name "${repo}" --image-ids "imageTag=${image_tag}" > /dev/null 2>&1 \
+    || die "image ${repo}:${image_tag} does not exist in ECR"
+done
+
+image_for() {
+  if [ "$1" = "streaming" ]; then
+    printf '%s' "${streaming_image}"
+  else
+    printf '%s' "${app_image}"
+  fi
+}
+
+current_definition() {
+  if [ "$1" = "migrate" ]; then
+    aws ecs describe-task-definition --task-definition "${prefix}-migrate" --query 'taskDefinition.taskDefinitionArn' --output text
+  else
+    aws ecs describe-services --cluster "${cluster}" --services "${prefix}-$1" --query 'services[0].taskDefinition' --output text
+  fi
+}
+
+register_revision() {
+  local name="$1" container image current document
+  container="$name"
+  image="$(image_for "${name}")"
+  current="$(current_definition "${name}")"
+  [ -n "${current}" ] && [ "${current}" != "None" ] || die "cannot find a task definition for ${name}"
+  document="$(aws ecs describe-task-definition --task-definition "${current}" --query taskDefinition --output json)"
+
+  if jq -e --arg c "${container}" --arg i "${image}" '.containerDefinitions[] | select(.name == $c) | select(.image == $i)' <<< "${document}" > /dev/null; then
+    log "${name}: already on ${image}"
+    set_arn "${name}" "${current}"
+    return 0
+  fi
+
+  local registered
+  registered="$(jq --arg c "${container}" --arg i "${image}" '
+    del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy, .deregisteredAt)
+    | .containerDefinitions |= map(if .name == $c then .image = $i else . end)' <<< "${document}")"
+  set_arn "${name}" "$(aws ecs register-task-definition --cli-input-json "${registered}" --query 'taskDefinition.taskDefinitionArn' --output text)"
+  log "${name}: registered $(get_arn "${name}")"
+
+  aws ssm put-parameter --name "/${PROJECT_SHORT}/${env_name}/deploy/${name}/previous" --type String --overwrite \
+    --value "${current}" > /dev/null 2>&1 || log "warning: could not record the previous revision of ${name} in SSM"
+}
+
+wait_for_service() {
+  local name="$1" expected="$2" state active
+  aws ecs wait services-stable --cluster "${cluster}" --services "${prefix}-${name}" \
+    || die "${name}: service did not become stable"
+  state="$(aws ecs describe-services --cluster "${cluster}" --services "${prefix}-${name}" \
+    --query "services[0].deployments[?status=='PRIMARY']|[0].rolloutState" --output text)"
+  active="$(aws ecs describe-services --cluster "${cluster}" --services "${prefix}-${name}" \
+    --query "services[0].deployments[?status=='PRIMARY']|[0].taskDefinition" --output text)"
+  [ "${state}" = "COMPLETED" ] || die "${name}: rollout state is ${state}"
+  [ "${active}" = "${expected}" ] || die "${name}: primary deployment is ${active}, expected ${expected} (rolled back?)"
+  log "${name}: rollout COMPLETED"
+}
+
+log "step 1/4: registering task definition revisions for ${image_tag}"
+for name in web streaming sidekiq sidekiq-scheduler migrate; do
+  register_revision "${name}"
+done
+
+log "step 2/4: running schema migrations (post-deployment migrations skipped)"
+ONE_OFF_ENV="SKIP_POST_DEPLOYMENT_MIGRATIONS=true" "${SCRIPT_DIR}/run-task.sh" "${env_name}" bundle exec rails db:migrate
+
+log "step 3/4: updating services"
+for name in "${update_order[@]}"; do
+  aws ecs update-service --cluster "${cluster}" --service "${prefix}-${name}" \
+    --task-definition "$(get_arn "${name}")" > /dev/null
+  wait_for_service "${name}" "$(get_arn "${name}")"
+done
+
+log "step 4/4: running post-deployment migrations"
+"${SCRIPT_DIR}/run-task.sh" "${env_name}" bundle exec rails db:migrate
+
+if [ "${first_deploy}" = "true" ]; then
+  log "first deploy: closing open registrations"
+  "${SCRIPT_DIR}/harden-registration.sh" "${env_name}"
+fi
+
+log "deploy of ${image_tag} to ${env_name} finished"

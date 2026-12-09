@@ -1,0 +1,148 @@
+<mxfile host="app.diagrams.net" agent="manual">
+  <diagram id="mastodon-ecs" name="Mastodon on ECS (EC2)">
+    <mxGraphModel dx="1994" dy="1136" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="aws" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#232F3E;dashed=1;verticalAlign=top;align=left;spacingLeft=10;fontStyle=1;" value="AWS account, us-east-1" vertex="1">
+          <mxGeometry height="1080" width="1400" x="200" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="vpc" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#248814;verticalAlign=top;align=left;spacingLeft=10;fontStyle=1;" value="VPC (per environment: dev 10.0.0.0/16, prod 10.10.0.0/16)" vertex="1">
+          <mxGeometry height="760" width="1150" x="420" y="235" as="geometry" />
+        </mxCell>
+        <mxCell id="pub" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F3E6;strokeColor=#248814;verticalAlign=top;align=left;spacingLeft=10;" value="Public subnets" vertex="1">
+          <mxGeometry height="130" width="1110" x="440" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="priv" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6F2F8;strokeColor=#147EBA;verticalAlign=top;align=left;spacingLeft=10;" value="Private subnets (ECS container instances, tasks as awsvpc ENIs, Lambda)" vertex="1">
+          <mxGeometry height="330" width="1110" x="440" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="data" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4E6F8;strokeColor=#8C4FFF;verticalAlign=top;align=left;spacingLeft=10;" value="Database and cache subnets" vertex="1">
+          <mxGeometry height="200" width="1110" x="440" y="780" as="geometry" />
+        </mxCell>
+        <mxCell id="users" parent="1" style="shape=actor;whiteSpace=wrap;html=1;" value="Users / Fediverse servers" vertex="1">
+          <mxGeometry height="80" width="80" x="75" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="r53" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#8C4FFF;fontColor=#ffffff;" value="Route 53 zone (delegated from mentor)&#xa;web, media, DKIM, ACM validation" vertex="1">
+          <mxGeometry height="60" width="220" x="240" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="cf" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#8C4FFF;fontColor=#ffffff;" value="CloudFront (OAC, alias media host, TLS from ACM)" vertex="1">
+          <mxGeometry height="60" width="260" x="560" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#7AA116;fontColor=#ffffff;" value="S3 media bucket&#xa;(no public ACLs, lifecycle)" vertex="1">
+          <mxGeometry height="60" width="220" x="900" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="acm" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DD344C;fontColor=#ffffff;" value="ACM wildcard certificate (bootstrap)" vertex="1">
+          <mxGeometry height="60" width="260" x="1180" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="alb" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#8C4FFF;fontColor=#ffffff;" value="Application Load Balancer&#xa;80 to 443 redirect, TLS 1.3 policy&#xa;/api/v1/streaming* to streaming TG" vertex="1">
+          <mxGeometry height="80" width="300" x="670" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="nat" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#8C4FFF;fontColor=#ffffff;" value="NAT gateway (dev 1, prod per AZ)&#xa;S3 gateway endpoint" vertex="1">
+          <mxGeometry height="80" width="260" x="1090" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="ecs" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#ED7100;verticalAlign=top;align=left;spacingLeft=10;fontStyle=1;" value="ECS cluster (Container Insights)" vertex="1">
+          <mxGeometry height="270" width="780" x="460" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="web" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ED7100;fontColor=#ffffff;" value="web (Puma :3000)&#xa;On-Demand" vertex="1">
+          <mxGeometry height="60" width="160" x="480" y="510" as="geometry" />
+        </mxCell>
+        <mxCell id="streaming" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ED7100;fontColor=#ffffff;" value="streaming (Node :4000)&#xa;On-Demand" vertex="1">
+          <mxGeometry height="60" width="160" x="660" y="510" as="geometry" />
+        </mxCell>
+        <mxCell id="sched" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ED7100;fontColor=#ffffff;" value="sidekiq-scheduler (1 task)&#xa;On-Demand" vertex="1">
+          <mxGeometry height="60" width="180" x="840" y="510" as="geometry" />
+        </mxCell>
+        <mxCell id="sidekiq" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ED7100;fontColor=#ffffff;" value="sidekiq (queues except scheduler)&#xa;Spot weight 4 / On-Demand 1" vertex="1">
+          <mxGeometry height="60" width="180" x="1040" y="510" as="geometry" />
+        </mxCell>
+        <mxCell id="migrate" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5A25D;" value="migrate (one-off task)&#xa;db:migrate pre and post deploy" vertex="1">
+          <mxGeometry height="50" width="200" x="480" y="590" as="geometry" />
+        </mxCell>
+        <mxCell id="asgod" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAD7B5;" value="ASG On-Demand&#xa;capacity provider, managed scaling,&#xa;termination protection, draining" vertex="1">
+          <mxGeometry height="60" width="340" x="480" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="asgspot" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAD7B5;" value="ASG Spot (5 instance types)&#xa;price-capacity-optimized" vertex="1">
+          <mxGeometry height="60" width="360" x="860" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="lambda" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ED7100;fontColor=#ffffff;" value="Lambda sidekiq-metrics&#xa;(every minute)" vertex="1">
+          <mxGeometry height="60" width="220" x="1290" y="510" as="geometry" />
+        </mxCell>
+        <mxCell id="rds" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#3B48CC;fontColor=#ffffff;" value="RDS PostgreSQL&#xa;single-AZ dev, Multi-AZ prod&#xa;password in Secrets Manager" vertex="1">
+          <mxGeometry height="80" width="260" x="480" y="820" as="geometry" />
+        </mxCell>
+        <mxCell id="redis" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#3B48CC;fontColor=#ffffff;" value="ElastiCache Valkey&#xa;TLS, noeviction (Sidekiq queues)" vertex="1">
+          <mxGeometry height="80" width="260" x="780" y="820" as="geometry" />
+        </mxCell>
+        <mxCell id="secrets" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DD344C;fontColor=#ffffff;" value="Secrets Manager&#xa;mastodon_env_vars, mastodon_smtp_env_vars, RDS secret" vertex="1">
+          <mxGeometry height="80" width="220" x="1080" y="820" as="geometry" />
+        </mxCell>
+        <mxCell id="ses" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DD344C;fontColor=#ffffff;" value="SES (domain identity, DKIM, SMTP)" vertex="1">
+          <mxGeometry height="80" width="200" x="1330" y="820" as="geometry" />
+        </mxCell>
+        <mxCell id="cw" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7157B;fontColor=#ffffff;" value="CloudWatch: log groups, Logs Insights queries, dashboard, alarms" vertex="1">
+          <mxGeometry height="60" width="360" x="1180" y="1030" as="geometry" />
+        </mxCell>
+        <mxCell id="sns" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7157B;fontColor=#ffffff;" value="SNS alerts topic to email" vertex="1">
+          <mxGeometry height="60" width="180" x="880" y="1030" as="geometry" />
+        </mxCell>
+        <mxCell id="eb" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7157B;fontColor=#ffffff;" value="EventBridge: Spot interruptions, task stops, deployment failures" vertex="1">
+          <mxGeometry height="60" width="260" x="500" y="1030" as="geometry" />
+        </mxCell>
+        <mxCell id="boot" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;align=left;spacingLeft=8;glass=0;shadow=0;" value="Bootstrap (applied once per account)&#xa;S3 state bucket (versioned, SSE, lockfile)&#xa;ECR (immutable tags, scan on push, lifecycle)&#xa;GitHub OIDC provider and roles&#xa;Route 53 zone, ACM, AWS Budget" vertex="1">
+          <mxGeometry height="170" width="180" x="230" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="gh" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#24292F;fontColor=#ffffff;" value="GitHub Actions&#xa;OIDC, no static keys&#xa;infra: plan on PR, apply dev then prod&#xa;app: build once, deploy dev then prod" vertex="1">
+          <mxGeometry height="140" width="150" x="40" y="535" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="users" style="endArrow=classic;html=1;" target="r53">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="users" style="endArrow=classic;html=1;" target="cf">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="cf" style="endArrow=classic;html=1;" target="s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="users" style="endArrow=classic;html=1;" target="alb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="alb" style="endArrow=classic;html=1;" target="web">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="alb" style="endArrow=classic;html=1;" target="streaming">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="web" style="endArrow=classic;html=1;" target="rds">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="sidekiq" style="endArrow=classic;html=1;" target="redis">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="web" style="endArrow=classic;html=1;" target="s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="1" source="lambda" style="endArrow=classic;html=1;" target="redis">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" edge="1" parent="1" source="sidekiq" style="endArrow=classic;html=1;" target="ses">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" edge="1" parent="1" source="gh" style="endArrow=classic;html=1;" target="boot">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" edge="1" parent="1" source="gh" style="endArrow=classic;html=1;" target="ecs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" edge="1" parent="1" source="eb" style="endArrow=classic;html=1;" target="sns">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" edge="1" parent="1" source="cw" style="endArrow=classic;html=1;" target="sns">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e16" edge="1" parent="1" source="secrets" style="endArrow=classic;html=1;" target="web">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

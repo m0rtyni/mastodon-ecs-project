@@ -1,0 +1,51 @@
+name: rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to roll back
+        type: choice
+        options:
+          - dev
+          - prod
+        required: true
+      revision:
+        description: previous, recorded or sha:<git-sha>
+        type: string
+        default: previous
+      confirm:
+        description: Confirm that database migrations are not reverted
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    if: inputs.confirm
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    env:
+      PROJECT_SHORT: ${{ vars.PROJECT_SHORT }}
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+      TARGET_ENV: ${{ inputs.environment }}
+      REVISION: ${{ inputs.revision }}
+      DOMAIN: ${{ inputs.environment == 'prod' && vars.PROD_DOMAIN || vars.DEV_DOMAIN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/${{ vars.PROJECT_SHORT }}-gha-app-deploy-${{ inputs.environment }}
+          role-session-name: rollback-${{ inputs.environment }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+      - run: scripts/rollback.sh "${TARGET_ENV}" "${REVISION}"
+      - run: scripts/smoke-test.sh "https://${DOMAIN}"

@@ -1,0 +1,29 @@
+.terragrunt-cache/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+.env
+.env.*
+*.pem
+.DS_Store
+lambda-build/
+*.zip
+
+# Credentials and private keys
+*.key
+*.secret
+*.credentials
+credentials/
+
+# Local development
+.venv/
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+*.log
+*.tmp

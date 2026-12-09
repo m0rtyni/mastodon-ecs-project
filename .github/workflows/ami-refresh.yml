@@ -1,0 +1,52 @@
+name: ami-refresh
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_SHORT: ${{ vars.PROJECT_SHORT }}
+  AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+  AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+jobs:
+  refresh-dev:
+    runs-on: ubuntu-latest
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: infra-dev
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/${{ vars.PROJECT_SHORT }}-gha-apply-dev
+          role-session-name: ami-refresh-dev
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+      - run: scripts/ami-refresh.sh dev
+
+  refresh-prod:
+    needs: refresh-dev
+    runs-on: ubuntu-latest
+    environment: prod
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: infra-prod
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/${{ vars.PROJECT_SHORT }}-gha-apply-prod
+          role-session-name: ami-refresh-prod
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+      - run: scripts/ami-refresh.sh prod

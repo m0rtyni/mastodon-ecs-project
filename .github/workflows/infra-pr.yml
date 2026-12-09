@@ -1,0 +1,157 @@
+name: infra-pr
+
+on:
+  pull_request:
+    paths:
+      - terragrunt/**
+      - scripts/validate.sh
+      - .tflint.hcl
+      - .trivy.yaml
+      - .trivyignore
+      - .mise.toml
+      - .github/workflows/infra-pr.yml
+      - .github/actions/setup-tools/**
+
+permissions:
+  contents: read
+
+env:
+  TG_NON_INTERACTIVE: "true"
+  TG_NO_COLOR: "true"
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/setup-tools
+      - run: terraform fmt -check -recursive terragrunt/_catalog
+      - run: terragrunt hcl fmt --check --working-dir terragrunt
+
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: validate-only
+      AWS_SECRET_ACCESS_KEY: validate-only
+      AWS_REGION: us-east-1
+      AWS_EC2_METADATA_DISABLED: "true"
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/setup-tools
+      - run: tflint --init --config "${GITHUB_WORKSPACE}/.tflint.hcl"
+      - run: tflint --recursive --config "${GITHUB_WORKSPACE}/.tflint.hcl" --chdir terragrunt/_catalog/modules
+      - run: scripts/validate.sh
+
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          version: v0.77.0
+          scan-type: config
+          scan-ref: .
+          trivy-config: .trivy.yaml
+          trivyignores: .trivyignore
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          hide-progress: true
+
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.targets.outputs.targets }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - id: targets
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          changed="$(git diff --name-only "${BASE_SHA}" "${HEAD_SHA}")"
+          targets=()
+          if grep -qE '^terragrunt/(_catalog/|root\.hcl|project\.hcl)' <<< "${changed}"; then
+            targets=(bootstrap dev prod)
+          else
+            grep -q '^terragrunt/bootstrap/' <<< "${changed}" && targets+=(bootstrap)
+            grep -q '^terragrunt/environments/dev/' <<< "${changed}" && targets+=(dev)
+            grep -q '^terragrunt/environments/prod/' <<< "${changed}" && targets+=(prod)
+          fi
+          if [ "${#targets[@]}" -eq 0 ]; then
+            json='[]'
+          else
+            json="$(printf '%s\n' "${targets[@]}" | jq -R . | jq -sc .)"
+          fi
+          echo "targets=${json}" >> "${GITHUB_OUTPUT}"
+
+  plan:
+    needs: changes
+    if: needs.changes.outputs.targets != '[]' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.changes.outputs.targets) }}
+    concurrency:
+      group: infra-plan-${{ matrix.target }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/setup-tools
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/${{ vars.PROJECT_SHORT }}-gha-plan
+          role-session-name: infra-plan-${{ matrix.target }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+      - id: plan
+        continue-on-error: true
+        env:
+          TARGET: ${{ matrix.target }}
+          PLAN_FILE: ${{ runner.temp }}/plan-${{ matrix.target }}.txt
+        run: |
+          case "${TARGET}" in
+            bootstrap) dir=terragrunt/bootstrap ;;
+            *) dir="terragrunt/environments/${TARGET}" ;;
+          esac
+          cd "${dir}"
+          set +e
+          terragrunt run --all --parallelism 4 --tf-forward-stdout -- plan -lock=false -input=false -no-color 2>&1 | tee "${PLAN_FILE}"
+          exit "${PIPESTATUS[0]}"
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        if: always()
+        env:
+          TARGET: ${{ matrix.target }}
+          PLAN_FILE: ${{ runner.temp }}/plan-${{ matrix.target }}.txt
+          PLAN_OUTCOME: ${{ steps.plan.outcome }}
+        with:
+          script: |
+            const fs = require('fs');
+            const target = process.env.TARGET;
+            const marker = `<!-- infra-plan:${target} -->`;
+            let output = fs.existsSync(process.env.PLAN_FILE) ? fs.readFileSync(process.env.PLAN_FILE, 'utf8') : 'no plan output';
+            const limit = 60000;
+            if (output.length > limit) {
+              output = 'output truncated, showing the last 60000 characters\n' + output.slice(output.length - limit);
+            }
+            output = output.replaceAll('```', "'''");
+            const status = process.env.PLAN_OUTCOME === 'success' ? 'succeeded' : 'failed';
+            const body = `${marker}\n### Terragrunt plan: ${target} (${status})\n\n<details><summary>Show plan</summary>\n\n\`\`\`\n${output}\n\`\`\`\n\n</details>`;
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const existing = comments.find((c) => c.body && c.body.startsWith(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+      - if: steps.plan.outcome == 'failure'
+        run: exit 1

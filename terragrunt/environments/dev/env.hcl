@@ -31,12 +31,12 @@ locals {
   }
 
   ecs_ondemand = {
-    instance_type = "m6i.large"
+    instance_type = "m7i-flex.large"
     min_size      = 0
     max_size      = 3
   }
   ecs_spot = {
-    instance_types = ["m6i.large", "m5.large", "m6a.large", "m5a.large", "m5n.large"]
+    instance_types = ["m7i-flex.large", "c7i-flex.large"]
     min_size       = 0
     max_size       = 3
   }

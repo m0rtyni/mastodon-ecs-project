@@ -16,6 +16,7 @@ locals {
   state_bucket = "${local.project_vars.project_short}-${local.project_vars.aws_account_id}-tfstate"
 
   github_repository = local.project_vars.github_repository
+  github_oidc_repository = local.project_vars.github_oidc_repository
   root_domain       = local.project_vars.root_domain
   alert_emails      = local.project_vars.alert_emails
   budget_usd        = local.project_vars.monthly_budget_usd

@@ -26,6 +26,7 @@ locals {
   }, local.aws_region, replace(local.aws_region, "-", ""))
 
   github_repository = "m0rtyni/mastodon-ecs-project"
+  github_oidc_repository = "m0rtyni@113944190/mastodon-ecs-project@1467851095"
 
   root_domain = "mastodon-ecs.run.place"
 

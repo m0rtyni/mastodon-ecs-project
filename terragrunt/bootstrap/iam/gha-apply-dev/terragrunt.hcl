@@ -17,11 +17,11 @@ inputs = {
   description = "GitHub Actions terragrunt apply for the dev environment"
 
   oidc_subjects = [
-    "repo:${local.env.github_repository}:environment:dev",
+    "repo:${local.env.github_oidc_repository}:environment:dev",
   ]
 
   create_inline_policy = false
-  
+
   policies = {
     AdministratorAccess = "arn:aws:iam::aws:policy/AdministratorAccess"
   }

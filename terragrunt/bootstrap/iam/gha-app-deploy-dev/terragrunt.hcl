@@ -21,7 +21,7 @@ inputs = {
   description = "GitHub Actions application deployment to the dev environment"
 
   oidc_subjects = [
-    "repo:${local.env.github_repository}:environment:dev",
+    "repo:${local.env.github_oidc_repository}:environment:dev",
   ]
 
   inline_policy_permissions = {

@@ -1,4 +1,4 @@
-ARG MASTODON_VERSION=v4.7.7
+ARG MASTODON_VERSION=v5.0.0
 
 FROM ghcr.io/mastodon/mastodon:${MASTODON_VERSION}
 

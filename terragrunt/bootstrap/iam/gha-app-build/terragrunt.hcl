@@ -18,7 +18,7 @@ inputs = {
   description = "GitHub Actions image build, pushes to ECR from main"
 
   oidc_subjects = [
-    "repo:${local.env.github_repository}:ref:refs/heads/main",
+    "repo:${local.env.github_oidc_repository}:ref:refs/heads/main",
   ]
 
   inline_policy_permissions = {

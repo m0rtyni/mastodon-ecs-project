@@ -17,8 +17,8 @@ inputs = {
   description = "GitHub Actions terragrunt plan, read-only plus state access"
 
   oidc_subjects = [
-    "repo:${local.env.github_repository}:pull_request",
-    "repo:${local.env.github_repository}:ref:refs/heads/main",
+    "repo:${local.env.github_oidc_repository}:pull_request",
+    "repo:${local.env.github_oidc_repository}:ref:refs/heads/main",
   ]
 
   policies = {

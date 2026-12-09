@@ -1,5 +1,19 @@
 ARG MASTODON_VERSION=v5.0.0
 
+FROM ghcr.io/mastodon/mastodon:${MASTODON_VERSION} AS gem-patch
+
+USER root
+
+# hadolint ignore=DL3008
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential \
+    && gem install websocket-driver \
+        --version 0.9.2 \
+        --install-dir /tmp/gem-patch \
+        --ignore-dependencies \
+        --no-document \
+    && rm -rf /var/lib/apt/lists/*
+
 FROM ghcr.io/mastodon/mastodon:${MASTODON_VERSION}
 
 USER root
@@ -12,7 +26,20 @@ RUN apt-get update \
         openssl-provider-legacy=3.5.10-1~deb13u1 \
     && rm -rf /var/lib/apt/lists/*
 
+COPY --from=gem-patch /tmp/gem-patch/ /usr/local/bundle/
+
+RUN grep -q 'websocket-driver (0.9.1)' Gemfile.lock \
+    && sed -i 's/websocket-driver (0.9.1)/websocket-driver (0.9.2)/' Gemfile.lock \
+    && gem uninstall websocket-driver \
+        --version 0.9.1 \
+        --install-dir /usr/local/bundle \
+        --ignore-dependencies \
+        --executables
+
 USER mastodon
+
+RUN bundle check \
+    && bundle exec ruby -e 'require "websocket/driver"; abort unless Gem.loaded_specs["websocket-driver"].version.to_s == "0.9.2"'
 
 ARG MASTODON_VERSION
 ARG GIT_SHA=unknown

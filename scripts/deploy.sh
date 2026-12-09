@@ -204,16 +204,45 @@ restore_first_deploy_scaling() {
 }
 
 wait_for_service() {
-  local name="$1" expected="$2" state active
+  local name="$1" expected="$2" state active deployment
+  local deadline=$((SECONDS + 900))
+
   aws ecs wait services-stable --cluster "${cluster}" --services "${prefix}-${name}" \
     || die "${name}: service did not become stable"
-  state="$(aws ecs describe-services --cluster "${cluster}" --services "${prefix}-${name}" \
-    --query "services[0].deployments[?status=='PRIMARY']|[0].rolloutState" --output text)"
-  active="$(aws ecs describe-services --cluster "${cluster}" --services "${prefix}-${name}" \
-    --query "services[0].deployments[?status=='PRIMARY']|[0].taskDefinition" --output text)"
-  [ "${state}" = "COMPLETED" ] || die "${name}: rollout state is ${state}"
-  [ "${active}" = "${expected}" ] || die "${name}: primary deployment is ${active}, expected ${expected} (rolled back?)"
-  log "${name}: rollout COMPLETED"
+
+  while true; do
+    deployment="$(aws ecs describe-services \
+      --cluster "${cluster}" \
+      --services "${prefix}-${name}" \
+      --query "services[0].deployments[?status=='PRIMARY']|[0]" \
+      --output json)"
+
+    state="$(jq -r '.rolloutState' <<< "${deployment}")"
+    active="$(jq -r '.taskDefinition' <<< "${deployment}")"
+
+    [ "${active}" = "${expected}" ] \
+      || die "${name}: primary deployment is ${active}, expected ${expected} (rolled back?)"
+
+    case "${state}" in
+      COMPLETED)
+        log "${name}: rollout COMPLETED"
+        return 0
+        ;;
+      FAILED)
+        die "${name}: rollout FAILED"
+        ;;
+      IN_PROGRESS)
+        ;;
+      *)
+        die "${name}: unexpected rollout state ${state}"
+        ;;
+    esac
+
+    [ "${SECONDS}" -lt "${deadline}" ] \
+      || die "${name}: rollout timeout"
+
+    sleep 10
+  done
 }
 
 log "step 1/4: registering task definition revisions for ${image_tag}"

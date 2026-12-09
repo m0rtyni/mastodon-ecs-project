@@ -2,6 +2,18 @@ ARG MASTODON_VERSION=v5.0.0
 
 FROM ghcr.io/mastodon/mastodon:${MASTODON_VERSION}
 
+USER root
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+        libc-bin=2.41-12+deb13u6 \
+        libssl3t64=3.5.10-1~deb13u1 \
+        openssl=3.5.10-1~deb13u1 \
+        openssl-provider-legacy=3.5.10-1~deb13u1 \
+    && rm -rf /var/lib/apt/lists/*
+
+USER mastodon
+
 ARG MASTODON_VERSION
 ARG GIT_SHA=unknown
 ARG BUILD_DATE=unknown

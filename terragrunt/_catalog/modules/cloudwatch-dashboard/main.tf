@@ -3,7 +3,6 @@ data "aws_region" "current" {}
 locals {
   region = data.aws_region.current.region
 
-  alb_dimensions = ["LoadBalancer", var.alb_arn_suffix]
 
   web_target_group = var.target_group_arn_suffixes[var.primary_target_group_key]
 

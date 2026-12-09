@@ -38,10 +38,11 @@ RUN grep -q 'websocket-driver (0.9.1)' Gemfile.lock \
         --ignore-dependencies \
         --executables
 
+RUN bundle check
+
 USER mastodon
 
-RUN bundle check \
-    && bundle exec ruby -e 'require "websocket/driver"; abort unless Gem.loaded_specs["websocket-driver"].version.to_s == "0.9.2"'
+RUN bundle exec ruby -e 'require "websocket/driver"; abort unless Gem.loaded_specs["websocket-driver"].version.to_s == "0.9.2"'
 
 ARG MASTODON_VERSION
 ARG GIT_SHA=unknown

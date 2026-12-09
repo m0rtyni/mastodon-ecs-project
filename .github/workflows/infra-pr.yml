@@ -114,6 +114,7 @@ jobs:
       - id: plan
         continue-on-error: true
         env:
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
           TARGET: ${{ matrix.target }}
           PLAN_FILE: ${{ runner.temp }}/plan-${{ matrix.target }}.txt
         run: |
@@ -123,8 +124,8 @@ jobs:
           esac
           cd "${dir}"
           set +e
-          terragrunt run --all --parallelism 4 --tf-forward-stdout -- plan -lock=false -input=false -no-color 2>&1 | tee "${PLAN_FILE}"
-          exit "${PIPESTATUS[0]}"
+          terragrunt run --all --parallelism 4 --tf-forward-stdout -- plan -lock=false -input=false -no-color > "${PLAN_FILE}" 2>&1
+          exit "$?"
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
         if: always()
         env:
@@ -136,14 +137,25 @@ jobs:
             const fs = require('fs');
             const target = process.env.TARGET;
             const marker = `<!-- infra-plan:${target} -->`;
-            let output = fs.existsSync(process.env.PLAN_FILE) ? fs.readFileSync(process.env.PLAN_FILE, 'utf8') : 'no plan output';
-            const limit = 60000;
-            if (output.length > limit) {
-              output = 'output truncated, showing the last 60000 characters\n' + output.slice(output.length - limit);
+            const output = fs.existsSync(process.env.PLAN_FILE)
+              ? fs.readFileSync(process.env.PLAN_FILE, 'utf8')
+              : '';
+
+            const totals = { add: 0, change: 0, destroy: 0 };
+
+            for (const match of output.matchAll(/Plan: (\d+) to add, (\d+) to change, (\d+) to destroy\./g)) {
+              totals.add += Number(match[1]);
+              totals.change += Number(match[2]);
+              totals.destroy += Number(match[3]);
             }
-            output = output.replaceAll('```', "'''");
-            const status = process.env.PLAN_OUTCOME === 'success' ? 'succeeded' : 'failed';
-            const body = `${marker}\n### Terragrunt plan: ${target} (${status})\n\n<details><summary>Show plan</summary>\n\n\`\`\`\n${output}\n\`\`\`\n\n</details>`;
+
+            const success = process.env.PLAN_OUTCOME === 'success';
+            const status = success ? 'succeeded' : 'failed';
+            const summary = success
+              ? `- To add: ${totals.add}\n- To change: ${totals.change}\n- To destroy: ${totals.destroy}`
+              : 'Plan failed. Resource totals are not reliable.';
+
+            const body = `${marker}\n### Terragrunt plan: ${target} (${status})\n\n${summary}`;
             const { owner, repo } = context.repo;
             const issue_number = context.issue.number;
             const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });

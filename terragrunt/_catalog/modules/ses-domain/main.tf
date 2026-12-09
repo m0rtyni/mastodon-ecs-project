@@ -1,6 +1,5 @@
 data "aws_region" "current" {}
 
-data "aws_caller_identity" "current" {}
 
 resource "aws_sesv2_configuration_set" "this" {
   configuration_set_name = var.configuration_set_name

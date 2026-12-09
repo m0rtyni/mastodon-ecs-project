@@ -44,16 +44,16 @@ dependency "redis" {
 }
 
 inputs = {
-  function_name = "${local.env.prefix}-sidekiq-metrics"
-  description   = "Publishes Sidekiq queue size and latency to CloudWatch"
-  handler       = "handler.handler"
-  runtime       = "python3.13"
-  architectures = ["arm64"]
-  timeout       = 20
-  memory_size   = 128
-  source_path   = jsonencode("${get_repo_root()}/lambda/sidekiq-metrics")
-  publish       = false
-  create_current_version_allowed_triggers = false
+  function_name                             = "${local.env.prefix}-sidekiq-metrics"
+  description                               = "Publishes Sidekiq queue size and latency to CloudWatch"
+  handler                                   = "handler.handler"
+  runtime                                   = "python3.13"
+  architectures                             = ["arm64"]
+  timeout                                   = 20
+  memory_size                               = 128
+  source_path                               = jsonencode("${get_repo_root()}/lambda/sidekiq-metrics")
+  publish                                   = false
+  create_current_version_allowed_triggers   = false
   create_current_version_async_event_config = false
 
   create_async_event_config = true

@@ -27,8 +27,12 @@ secret_exists() {
 }
 
 secret_populated() {
-  aws secretsmanager get-secret-value --secret-id "$1" --query SecretString --output text 2> /dev/null \
-    | jq -e --arg k "$2" 'has($k) and (.[$k] | type == "string" and length > 0 and . != "pending-generate-secrets")' > /dev/null 2>&1
+  local value
+  value="$(aws secretsmanager get-secret-value --secret-id "$1" --query SecretString --output text)" \
+    || die "failed to read secret $1"
+
+  printf '%s' "${value}" \
+    | jq -e --arg k "$2" 'has($k) and (.[$k] | type == "string" and length > 0 and . != "pending-generate-secrets")' > /dev/null
 }
 
 secret_exists "${app_secret}" || die "secret ${app_secret} does not exist, apply the environment first"

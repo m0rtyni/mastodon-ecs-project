@@ -50,6 +50,8 @@ jobs:
           aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
       - working-directory: terragrunt/environments/dev
         run: terragrunt run --all --parallelism 4 apply
+      - name: Initialize DEV secrets
+        run: bash scripts/generate-secrets.sh dev
 
   apply-prod:
     needs: apply-dev
@@ -72,4 +74,6 @@ jobs:
           aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
       - working-directory: terragrunt/environments/prod
         run: terragrunt run --all --parallelism 4 apply
+      - name: Initialize PROD secrets
+        run: bash scripts/generate-secrets.sh prod
 

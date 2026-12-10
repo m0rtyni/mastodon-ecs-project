@@ -13,7 +13,7 @@ dependency "vpc" {
     vpc_id                  = "vpc-00000000"
     private_route_table_ids = ["rtb-00000000", "rtb-00000001"]
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 inputs = {

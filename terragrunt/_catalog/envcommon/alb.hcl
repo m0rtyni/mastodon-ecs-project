@@ -14,7 +14,7 @@ dependency "vpc" {
     vpc_cidr_block = "10.0.0.0/16"
     public_subnets = ["subnet-00000000", "subnet-00000001"]
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "acm" {
@@ -23,7 +23,7 @@ dependency "acm" {
   mock_outputs = {
     acm_certificate_arn = "arn:aws:acm:us-east-1:000000000000:certificate/00000000-0000-0000-0000-000000000000"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "logs_bucket" {
@@ -32,7 +32,7 @@ dependency "logs_bucket" {
   mock_outputs = {
     s3_bucket_id = "mock-access-logs-bucket"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 inputs = {

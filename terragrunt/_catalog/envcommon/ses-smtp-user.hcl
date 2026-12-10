@@ -13,7 +13,7 @@ dependency "ses" {
     identity_arn          = "arn:aws:ses:us-east-1:000000000000:identity/mock.example.com"
     configuration_set_arn = "arn:aws:ses:us-east-1:000000000000:configuration-set/mock"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 inputs = {

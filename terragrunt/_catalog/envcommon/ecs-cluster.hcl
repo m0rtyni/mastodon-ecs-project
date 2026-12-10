@@ -12,7 +12,7 @@ dependency "asg_ondemand" {
   mock_outputs = {
     autoscaling_group_arn = "arn:aws:autoscaling:us-east-1:000000000000:autoScalingGroup:00000000-0000-0000-0000-000000000000:autoScalingGroupName/mock-ondemand"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "asg_spot" {
@@ -21,7 +21,7 @@ dependency "asg_spot" {
   mock_outputs = {
     autoscaling_group_arn = "arn:aws:autoscaling:us-east-1:000000000000:autoScalingGroup:11111111-1111-1111-1111-111111111111:autoScalingGroupName/mock-spot"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "secrets_app" {
@@ -30,7 +30,7 @@ dependency "secrets_app" {
   mock_outputs = {
     secret_arn = "arn:aws:secretsmanager:us-east-1:000000000000:secret:mock-app-AbCdEf"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "secrets_smtp" {
@@ -39,7 +39,7 @@ dependency "secrets_smtp" {
   mock_outputs = {
     secret_arn = "arn:aws:secretsmanager:us-east-1:000000000000:secret:mock-smtp-AbCdEf"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "rds" {
@@ -48,7 +48,7 @@ dependency "rds" {
   mock_outputs = {
     db_instance_master_user_secret_arn = "arn:aws:secretsmanager:us-east-1:000000000000:secret:rds!db-mock-AbCdEf"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 inputs = {

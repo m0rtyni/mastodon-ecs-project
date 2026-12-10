@@ -16,7 +16,7 @@ dependency "data" {
     account_id = "000000000000"
     region     = "us-east-1"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "sns" {
@@ -25,7 +25,7 @@ dependency "sns" {
   mock_outputs = {
     topic_arn = "arn:aws:sns:us-east-1:000000000000:masto-mock-alerts"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "sidekiq_metrics" {
@@ -34,7 +34,7 @@ dependency "sidekiq_metrics" {
   mock_outputs = {
     lambda_function_arn = "arn:aws:lambda:us-east-1:000000000000:function:masto-mock-sidekiq-metrics"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 inputs = {

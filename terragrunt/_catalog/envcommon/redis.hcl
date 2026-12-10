@@ -12,7 +12,7 @@ dependency "vpc" {
   mock_outputs = {
     elasticache_subnet_group_name = "mock-elasticache-subnets"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "sg" {
@@ -21,7 +21,7 @@ dependency "sg" {
   mock_outputs = {
     id = "sg-00000000"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 inputs = {

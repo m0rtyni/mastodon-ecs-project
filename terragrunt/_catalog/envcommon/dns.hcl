@@ -17,7 +17,7 @@ dependency "alb" {
     dns_name = "mock-alb-000000000.us-east-1.elb.amazonaws.com"
     zone_id  = "Z35SXDOTRQ7X7K"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "cloudfront" {
@@ -26,7 +26,7 @@ dependency "cloudfront" {
   mock_outputs = {
     cloudfront_distribution_domain_name = "d00000000000000.cloudfront.net"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 inputs = {

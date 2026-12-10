@@ -12,7 +12,7 @@ dependency "data" {
   mock_outputs = {
     available_aws_availability_zones_names = ["us-east-1a", "us-east-1b", "us-east-1c"]
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 inputs = {

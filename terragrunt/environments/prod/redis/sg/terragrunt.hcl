@@ -13,7 +13,7 @@ dependency "ecs_tasks" {
   mock_outputs = {
     id = "sg-00000000"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "lambda" {
@@ -22,7 +22,7 @@ dependency "lambda" {
   mock_outputs = {
     id = "sg-00000001"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 inputs = {

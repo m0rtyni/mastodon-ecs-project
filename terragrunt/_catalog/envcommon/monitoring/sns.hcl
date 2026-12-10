@@ -13,7 +13,7 @@ dependency "data" {
     account_id = "000000000000"
     region     = "us-east-1"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 inputs = {

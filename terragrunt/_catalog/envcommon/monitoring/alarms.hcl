@@ -17,7 +17,7 @@ dependency "sns" {
   mock_outputs = {
     topic_arn = "arn:aws:sns:us-east-1:000000000000:masto-mock-alerts"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "alb" {
@@ -30,7 +30,7 @@ dependency "alb" {
       streaming = { arn_suffix = "targetgroup/masto-mock-streaming/0000000000000000" }
     }
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "rds" {
@@ -39,7 +39,7 @@ dependency "rds" {
   mock_outputs = {
     db_instance_identifier = "masto-mock-postgres"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "redis" {
@@ -48,7 +48,7 @@ dependency "redis" {
   mock_outputs = {
     replication_group_id = "masto-mock-redis"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 inputs = {

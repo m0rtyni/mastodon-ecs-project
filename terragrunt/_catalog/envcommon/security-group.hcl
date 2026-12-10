@@ -13,7 +13,7 @@ dependency "vpc" {
     vpc_id         = "vpc-00000000"
     vpc_cidr_block = "10.0.0.0/16"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 inputs = {

@@ -12,7 +12,7 @@ dependency "data" {
   mock_outputs = {
     region = "us-east-1"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "acm" {
@@ -21,7 +21,7 @@ dependency "acm" {
   mock_outputs = {
     acm_certificate_arn = "arn:aws:acm:us-east-1:000000000000:certificate/00000000-0000-0000-0000-000000000000"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "logs_bucket" {
@@ -30,7 +30,7 @@ dependency "logs_bucket" {
   mock_outputs = {
     s3_bucket_bucket_domain_name = "mock-access-logs-bucket.s3.amazonaws.com"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 inputs = {

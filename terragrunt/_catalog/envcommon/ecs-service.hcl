@@ -119,7 +119,7 @@ dependency "vpc" {
   mock_outputs = {
     private_subnets = ["subnet-00000000000000000", "subnet-11111111111111111", "subnet-22222222222222222"]
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "sg_tasks" {
@@ -128,7 +128,7 @@ dependency "sg_tasks" {
   mock_outputs = {
     id = "sg-00000000000000000"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "cluster" {
@@ -138,7 +138,7 @@ dependency "cluster" {
     arn                    = "arn:aws:ecs:us-east-1:000000000000:cluster/mock-ecs"
     task_exec_iam_role_arn = "arn:aws:iam::000000000000:role/mock-ecs-task-exec"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "alb" {
@@ -157,7 +157,7 @@ dependency "alb" {
       }
     }
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "rds" {
@@ -168,7 +168,7 @@ dependency "rds" {
     db_instance_port                   = 5432
     db_instance_master_user_secret_arn = "arn:aws:secretsmanager:us-east-1:000000000000:secret:rds!db-mock-AbCdEf"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "redis" {
@@ -177,7 +177,7 @@ dependency "redis" {
   mock_outputs = {
     replication_group_primary_endpoint_address = "master.mock.000000.use1.cache.amazonaws.com"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "media" {
@@ -187,7 +187,7 @@ dependency "media" {
     s3_bucket_id  = "mock-media-000000000000"
     s3_bucket_arn = "arn:aws:s3:::mock-media-000000000000"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "secrets_app" {
@@ -196,7 +196,7 @@ dependency "secrets_app" {
   mock_outputs = {
     secret_arn = "arn:aws:secretsmanager:us-east-1:000000000000:secret:mock-app-AbCdEf"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "secrets_smtp" {
@@ -205,7 +205,7 @@ dependency "secrets_smtp" {
   mock_outputs = {
     secret_arn = "arn:aws:secretsmanager:us-east-1:000000000000:secret:mock-smtp-AbCdEf"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 inputs = {

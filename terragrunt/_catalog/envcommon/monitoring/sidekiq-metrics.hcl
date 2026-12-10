@@ -13,7 +13,7 @@ dependency "data" {
     account_id = "000000000000"
     region     = "us-east-1"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "vpc" {
@@ -22,7 +22,7 @@ dependency "vpc" {
   mock_outputs = {
     private_subnets = ["subnet-00000000", "subnet-00000001"]
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "lambda_sg" {
@@ -31,7 +31,7 @@ dependency "lambda_sg" {
   mock_outputs = {
     id = "sg-00000000"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 dependency "redis" {
@@ -40,7 +40,7 @@ dependency "redis" {
   mock_outputs = {
     replication_group_primary_endpoint_address = "masto-mock-redis.000000.use1.cache.amazonaws.com"
   }
-  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
 }
 
 inputs = {

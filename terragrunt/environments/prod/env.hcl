@@ -91,10 +91,10 @@ locals {
   }
 
   rds = {
-    instance_class          = "db.t4g.medium"
+    instance_class = "db.t4g.micro"
     allocated_storage       = 50
     max_allocated_storage   = 200
-    multi_az                = true
+    multi_az                = false
     backup_retention_period = 1
     deletion_protection     = true
     skip_final_snapshot     = false

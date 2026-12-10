@@ -15,6 +15,14 @@ on:
       - .github/workflows/app.yml
   workflow_dispatch:
     inputs:
+      target:
+        description: Environments to deploy
+        type: choice
+        options:
+          - both
+          - dev
+          - prod
+        default: both
       image_tag:
         description: Existing image tag (git SHA) to deploy without building
         type: string
@@ -134,7 +142,8 @@ jobs:
 
   deploy-dev:
     needs: build
-    if: ${{ !cancelled() && (needs.build.result == 'success' ||
+    if: ${{ !cancelled() && (github.event_name == 'push' || inputs.target != 'prod') &&
+      (needs.build.result == 'success' ||
       (needs.build.result == 'skipped' && github.event_name == 'workflow_dispatch' && inputs.image_tag != '')) }}
     runs-on: ubuntu-latest
     environment: dev
@@ -166,7 +175,13 @@ jobs:
         run: scripts/smoke-test.sh "https://${DOMAIN}" "${IMAGE_TAG}"
 
   deploy-prod:
-    needs: deploy-dev
+    needs: [build, deploy-dev]
+    if: ${{ !cancelled() &&
+      (needs.build.result == 'success' ||
+      (needs.build.result == 'skipped' && github.event_name == 'workflow_dispatch' && inputs.image_tag != '')) &&
+      (needs.deploy-dev.result == 'success' ||
+      (needs.deploy-dev.result == 'skipped' && github.event_name == 'workflow_dispatch' && inputs.target == 'prod')) &&
+      (github.event_name == 'push' || inputs.target != 'dev') }}
     runs-on: ubuntu-latest
     environment: prod
     permissions:

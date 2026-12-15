@@ -38,10 +38,12 @@ dependency "sidekiq_metrics" {
 }
 
 inputs = {
-  create_bus          = false
-  bus_name            = "default"
-  create_role         = false
-  append_rule_postfix = false
+  create_bus                 = false
+  bus_name                   = "default"
+  create_role                = false
+  append_rule_postfix        = false
+  create_log_delivery_source = false
+  create_log_delivery        = false
 
   rules = {
     "${local.prefix}-sidekiq-metrics-schedule" = {

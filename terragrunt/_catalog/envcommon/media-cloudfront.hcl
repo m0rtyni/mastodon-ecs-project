@@ -42,6 +42,15 @@ inputs = {
   aliases             = [local.env.media_domain]
   wait_for_deployment = false
 
+  origin_access_control = {
+    s3 = {
+      name             = "${local.env.prefix}-media-oac"
+      origin_type      = "s3"
+      signing_behavior = "always"
+      signing_protocol = "sigv4"
+    }
+  }
+
   origin = {
     media = {
       domain_name               = "${local.env.media_bucket_name}.s3.${dependency.data.outputs.region}.amazonaws.com"
